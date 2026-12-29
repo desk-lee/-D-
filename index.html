@@ -94,9 +94,9 @@ function act(){
 if(inn){if(inn.x<46&&inn.y<58){S.hp=10;save();return say('在床上睡一覺，體力回滿！')}if(inn.y>RH()-28&&Math.abs(inn.x-RW()/2)<22)return leave();return say('走到床邊按行動休息，走到下方門口就能出去。')}
 if(fish){if(fish.t<=0){const r=Math.random(),[name,xp]=r<.6?['銀色小魚',2]:r<.92?['花紋魚',4]:['金色大魚',10];S.catch=(S.catch||0)+1;S.hp=Math.min(10,S.hp+2);say(`釣到${name}！經驗 +${xp}，體力 +2。`);gain(xp);save()}else say('太早收竿了，魚跑掉了。');fish=null;return}
 swing=.2;
-const f=foes.find(f=>f.hp>0&&near(f.x,f.y,26));
+const f=foes.find(f=>f.hp>0&&near(f.x,f.y,26)&&(!pick||f===pick));
 if(f)return hit(f,power());
-const n=nodes.find(n=>n.n>0&&near(n.x*T+8,n.y*T+8,25));
+const n=nodes.find(n=>n.n>0&&near(n.x*T+8,n.y*T+8,25)&&(!pick||n===pick));
 if(n){S[n.t]+=2;n.n--;if(!n.n)n.w=20;say(n.t=='wood'?'木材 +2':'石頭 +2');return save()}
 if(S.yard&&near(YARD.x*T+24,YARD.y*T+20,40)){say('修行中，經驗 +2');gain(2);return save()}
 if(S.house&&near(HOUSE.x*T+24,HOUSE.y*T+32,26)){inn={x:RW()/2,y:RH()-24};keys={};shot=null;return say('進到屋裡了。床可以休息，往下走到門口就能出去。')}
@@ -177,11 +177,18 @@ addEventListener('pagehide',save);
 say('先砍樹、敲石頭（行動鍵），湊到木材 10、石頭 6，就能蓋第一間小屋。電腦：方向鍵移動，J 行動、B 蓋屋、T 訓練場、F 佈置。');
 let drag=null,step=0;
 c.style.touchAction='none';
+let pick=null;
+function tap(e){if(inn)return;const r=c.getBoundingClientRect(),z=Math.max(1,Math.min(r.height/13/T,r.width/11/T));
+const x=S.x+(e.clientX-r.left-r.width/2)/z,y=S.y+(e.clientY-r.top-r.height/2)/z,hit=(a,b)=>Math.hypot(a-x,b-y)<18;
+const f=foes.find(f=>f.hp>0&&hit(f.x,f.y)),n=f?null:nodes.find(n=>n.n>0&&hit(n.x*T+8,n.y*T+6)),o=f||n;if(!o)return;
+const ox=f?f.x:n.x*T+8,oy=f?f.y:n.y*T+8;if(!near(ox,oy,f?26:25))return say('再靠近一點，才能點擊它。');
+dir=Math.abs(ox-S.x)>Math.abs(oy-S.y)?[Math.sign(ox-S.x),0]:[0,Math.sign(oy-S.y)||1];pick=o;act();pick=null}
 c.onpointerdown=e=>{e.preventDefault();nm.blur();drag={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)};
-c.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag.x,y=e.clientY-drag.y,m=Math.hypot(x,y);keys=m<12?{}:{left:x<-m*.4,right:x>m*.4,up:y<-m*.4,down:y>m*.4}};
-c.onpointerup=c.onpointercancel=()=>{drag=null;keys={}};
-const tune=[392,0,494,587,659,0,587,494,440,0,523,659,587,0,440,0,392,494,587,784,659,0,587,0,523,440,494,0,392,0,0,0];
-setInterval(()=>{const f=tune[step++%tune.length];if(!f||!soundOn||!ac||document.hidden)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+.52)},300);
+c.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag.x,y=e.clientY-drag.y,m=Math.hypot(x,y);if(m>=12)drag.moved=1;keys=m<12?{}:{left:x<-m*.4,right:x>m*.4,up:y<-m*.4,down:y>m*.4}};
+c.onpointerup=e=>{if(drag&&!drag.moved){if(fish)act();else tap(e)}drag=null;keys={}};
+c.onpointercancel=()=>{drag=null;keys={}};
+const tune=[330,0,440,0,554,494,440,0,370,0,440,554,659,0,0,0,587,0,554,440,494,0,370,0,415,494,554,494,440,0,0,0],bass=[110,110,147,165];
+setInterval(()=>{const i=step++%tune.length;if(!soundOn||!ac||document.hidden)return;const t=ac.currentTime,play=(f,vol,len)=>{const o=ac.createOscillator(),v=ac.createGain();o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len+.02)};if(tune[i])play(tune[i],.08,.7);if(i%8==0)play(bass[i/8],.09,1.6);else if(i%8==4)play(bass[(i-4)/8]*1.5,.05,.8)},340);
 requestAnimationFrame(loop);
 </script>
 </body>
