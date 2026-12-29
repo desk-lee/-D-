@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>阿嵐的小島</title>
+<title>小D的小島</title>
 <meta name="claude:search" content="俯視像素風小島遊戲。扮演見習忍者小D，收集木材與石頭、蓋屋升級、佈置、建訓練場修行並打史萊姆。支援手機與電腦。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -33,8 +33,8 @@ button:active{border-bottom-width:1px}
 <button data-k="left" aria-label="左">◀</button><button data-k="down" aria-label="下">▼</button><button data-k="right" aria-label="右">▶</button>
 </div>
 <div id="acts">
-<button id="act">行動</button><button id="build">蓋屋／升級</button>
-<button id="train">建訓練場</button><button id="deco">佈置</button>
+<button id="act">行動 (J)</button><button id="build">蓋屋／升級 (B)</button>
+<button id="train">建訓練場 (T)</button><button id="deco">佈置 (F)</button>
 </div>
 </footer>
 <script>
@@ -135,7 +135,7 @@ if(near(f.x,f.y,11)&&hurt<=0){S.hp-=2;hurt=1.2;say('被史萊姆撞到了！');
 if(S.hp<=0){S.hp=10;S.x=9*T;S.y=13*T;say('體力耗盡，回到家門口休息。')}save()}}
 ring-=dt;
 if(fish){fish.t-=dt;if(S.x!=fish.x||S.y!=fish.y)fish=null;else if(fish.t<-1){fish=null;say('慢了一點，魚溜走了。')}}
-document.getElementById('train').textContent=S.yard?(S.dock?'碼頭已完成':'建碼頭'):'建訓練場';
+document.getElementById('train').textContent=S.yard?(S.dock?'碼頭已完成 (T)':'建碼頭 (T)'):'建訓練場 (T)';
 if(shot){shot.x+=shot.dx*130*dt;shot.y+=shot.dy*130*dt;shot.t-=dt;
 const f=foes.find(f=>f.hp>0&&Math.hypot(f.x-shot.x,f.y-shot.y)<11);
 if(f){hit(f,power()+2);shot=null}else if(shot.t<0)shot=null}
