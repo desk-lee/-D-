@@ -72,14 +72,26 @@ function pay(w,s){if(S.wood<w||S.stone<s){say(`材料不夠，需要木材 ${w}�
 const J=[['旋葉斬',2,4],['螢火彈',3,3],['疾風步',4,2]],cd=[0,0,0],jb=document.querySelectorAll('#jutsu button');
 let shot=null,ring=0;
 function hit(f,d){f.hp-=d;if(f.hp<=0){f.w=15;say('打倒史萊姆！經驗 +5');gain(5)}else say('命中！');save()}
-function cast(i){const[name,lv,wait]=J[i];
+function cast(i){if(busy())return;const[name,lv,wait]=J[i];
 if(S.lv<lv)return say(`${name}要到 ${lv} 級才學得會，先打史萊姆或修行吧。`);
 if(cd[i]>0)return;cd[i]=wait;say(name+'！');
 if(i==0){ring=.4;for(const f of foes)if(f.hp>0&&near(f.x,f.y,42))hit(f,power()+1)}
 if(i==1)shot={x:S.x,y:S.y,dx:dir[0],dy:dir[1],t:.9};
 if(i==2){for(let k=0;k<14&&!solid(S.x+dir[0]*8,S.y+4+dir[1]*8);k++){S.x+=dir[0]*4;S.y+=dir[1]*4}hurt=.8}}
 jb.forEach((b,i)=>b.onclick=()=>{cast(i);b.blur()});
+let inn=null;
+const RW=()=>112+S.house*32,RH=()=>96+S.house*16,busy=()=>inn&&(say('先走出屋子再做這件事。'),true);
+function leave(){inn=null;keys={};say('走出屋子了。')}
+function room(){const w=RW(),h=RH(),z=Math.min(c.width/(w+16),c.height/(h+48));
+g.translate((c.width-w*z)/2,(c.height-h*z)/2);g.scale(z,z);
+R(-4,-20,w+8,h+24,'#6b4226');R(0,-16,w,16,'#e8cfa0');R(0,0,w,h,'#c99a63');for(let y=12;y<h;y+=12)R(0,y,w,1,'#a8743e');
+R(w/2-12,h-6,24,10,'#3a2414');
+R(6,6,24,36,'#8a5a2b');R(8,8,20,10,'#fff');R(8,20,20,20,'#5b7fd1');
+if(S.house>1){R(w-40,40,28,18,'#8a5a2b');R(w-30,44,8,6,'#fff2a0')}
+if(S.house>2){R(w-44,4,36,20,'#6b4226');for(let i=0;i<8;i++)R(w-41+i*4,7,3,14,['#d94f4f','#3f9b5f','#e8b04b'][i%3])}
+sprite(inn.x|0,inn.y|0);g.font='bold 7px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(S.name,inn.x,inn.y-15)}
 function act(){
+if(inn){if(inn.x<46&&inn.y<58){S.hp=10;save();return say('在床上睡一覺，體力回滿！')}if(inn.y>RH()-28&&Math.abs(inn.x-RW()/2)<22)return leave();return say('走到床邊按行動休息，走到下方門口就能出去。')}
 if(fish){if(fish.t<=0){const r=Math.random(),[name,xp]=r<.6?['銀色小魚',2]:r<.92?['花紋魚',4]:['金色大魚',10];S.catch=(S.catch||0)+1;S.hp=Math.min(10,S.hp+2);say(`釣到${name}！經驗 +${xp}，體力 +2。`);gain(xp);save()}else say('太早收竿了，魚跑掉了。');fish=null;return}
 swing=.2;
 const f=foes.find(f=>f.hp>0&&near(f.x,f.y,26));
@@ -87,18 +99,18 @@ if(f)return hit(f,power());
 const n=nodes.find(n=>n.n>0&&near(n.x*T+8,n.y*T+8,25));
 if(n){S[n.t]+=2;n.n--;if(!n.n)n.w=20;say(n.t=='wood'?'木材 +2':'石頭 +2');return save()}
 if(S.yard&&near(YARD.x*T+24,YARD.y*T+20,40)){say('修行中，經驗 +2');gain(2);return save()}
-if(S.house&&near(HOUSE.x*T+24,HOUSE.y*T+32,26)){S.hp=10;say('在家休息，體力回滿。');return save()}
+if(S.house&&near(HOUSE.x*T+24,HOUSE.y*T+32,26)){inn={x:RW()/2,y:RH()-24};keys={};shot=null;return say('進到屋裡了。床可以休息，往下走到門口就能出去。')}
 if(S.dock&&onDock(S.x/T|0,S.y/T|0)&&S.y>20.5*T){fish={t:1.5+Math.random()*3,x:S.x,y:S.y};return say('拋竿了，看到「！」就馬上按行動。')}
 say('靠近樹、石頭、史萊姆、木樁、家門或碼頭前端，再按行動。')}
-function build(){const cost=[[10,6],[24,16],[44,30]][S.house];
+function build(){if(busy())return;const cost=[[10,6],[24,16],[44,30]][S.house];
 if(!cost)return say('小屋已經是最高級了。');
 if(!pay(...cost))return;
 if(!S.house&&S.x>HOUSE.x*T-8&&S.x<(HOUSE.x+3)*T+8&&S.y<(HOUSE.y+2)*T+8&&S.y>HOUSE.y*T-8)S.y=(HOUSE.y+3)*T;
 S.house++;say(['','第一間小屋蓋好了！接下來可以建訓練場。','小屋升級：加了煙囪和窗戶。','升級成兩色屋頂的大屋！'][S.house]);save()}
-function train(){if(S.yard){if(S.dock)return say('碼頭在島的南邊，走到前端按行動釣魚。');if(!pay(14,4))return;S.dock=1;say('碼頭蓋好了！到島的南邊，走到前端按行動釣魚。');return save()}
+function train(){if(busy())return;if(S.yard){if(S.dock)return say('碼頭在島的南邊，走到前端按行動釣魚。');if(!pay(14,4))return;S.dock=1;say('碼頭蓋好了！到島的南邊，走到前端按行動釣魚。');return save()}
 if(!S.house)return say('先蓋好小屋，才能建訓練場。');
 if(!pay(16,12))return;S.yard=1;say('訓練場完成！靠近木樁按行動修行。');save()}
-function deco(){const x=(S.x/T|0)+dir[0],y=(S.y/T|0)+dir[1],k=x+','+y,cur=S.deco[k]||0;
+function deco(){if(busy())return;const x=(S.x/T|0)+dir[0],y=(S.y/T|0)+dir[1],k=x+','+y,cur=S.deco[k]||0;
 if(onDock(x,y)||solid(x*T,y*T)||inBox(x,y,HOUSE,3,2)||inBox(x,y,YARD,3,3))return say('這裡不能佈置，換一塊空地。');
 const next=(cur+1)%4;
 if(next){if(!cur&&!pay(2,1))return;S.deco[k]=next;say(['','花圃','柵欄','石燈籠'][next]+'（再按一次換樣式）')}
@@ -108,6 +120,7 @@ if(dir[1]>=0){R(x-3+dir[0],y-6,2,2,'#222');R(x+1+dir[0],y-6,2,2,'#222')}else R(x
 R(x-4,y+5,3,3,'#333');R(x+1,y+5,3,3,'#333')}
 function draw(){const dpr=c.clientHeight/13/T,z=Math.max(1,Math.min(dpr,c.clientWidth/11/T));
 c.width=c.clientWidth;c.height=c.clientHeight;g.imageSmoothingEnabled=false;
+if(inn){R(0,0,c.width,c.height,'#1d3448');return room()}
 R(0,0,c.width,c.height,'#2f7fa8');const vw=c.width/z,vh=c.height/z;
 g.scale(z,z);g.translate(Math.round(vw/2-S.x),Math.round(vh/2-S.y));
 for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(land(x,y)){const sand=!land(x-1,y)||!land(x+1,y)||!land(x,y-1)||!land(x,y+1);
@@ -135,10 +148,11 @@ if(fish){const x=fish.x,y=fish.y+26;R(x-2,y,4,4,'#e0483e');R(x-2,y-3,4,3,'#fff')
 if(swing>0)R(S.x+dir[0]*13-3,S.y+dir[1]*13-4,6,6,'#fff')}
 function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;swing-=dt;hurt-=dt;
 let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);
-if(dx||dy){dir=dx?[dx,0]:[0,dy];const v=70*dt/Math.hypot(dx,dy);
+if((dx||dy)&&inn){dir=dx?[dx,0]:[0,dy];const v=70*dt/Math.hypot(dx,dy);inn.x=Math.max(8,Math.min(RW()-8,inn.x+dx*v));inn.y=Math.max(14,Math.min(RH()-8,inn.y+dy*v));if(dy>0&&inn.y>=RH()-10&&Math.abs(inn.x-RW()/2)<14)leave()}
+else if(dx||dy){dir=dx?[dx,0]:[0,dy];const v=70*dt/Math.hypot(dx,dy);
 if(!solid(S.x+dx*v+dx*4,S.y+4))S.x+=dx*v;if(!solid(S.x,S.y+dy*v+4+dy*3))S.y+=dy*v}
 for(const n of nodes)if(n.n<=0&&(n.w-=dt)<0&&!near(n.x*T+8,n.y*T+8,24))n.n=3;
-for(const f of foes){if(f.hp<=0){if((f.w-=dt)<0){f.hp=4;f.x=f.hx;f.y=f.hy}continue}
+for(const f of inn?[]:foes){if(f.hp<=0){if((f.w-=dt)<0){f.hp=4;f.x=f.hx;f.y=f.hy}continue}
 const chase=near(f.x,f.y,55),tx=chase?S.x:f.hx,ty=chase?S.y:f.hy,d=Math.hypot(tx-f.x,ty-f.y);
 if(d>2){const nx=f.x+(tx-f.x)/d*25*dt,ny=f.y+(ty-f.y)/d*25*dt;if(!solid(nx,ny)){f.x=nx;f.y=ny}}
 if(near(f.x,f.y,11)&&hurt<=0){S.hp-=2;hurt=1.2;say('被史萊姆撞到了！');
@@ -161,6 +175,13 @@ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.k]=0}
 for(const[id,f]of Object.entries({act,build,train,deco}))document.getElementById(id).onclick=e=>{f();e.currentTarget.blur()};
 addEventListener('pagehide',save);
 say('先砍樹、敲石頭（行動鍵），湊到木材 10、石頭 6，就能蓋第一間小屋。電腦：方向鍵移動，J 行動、B 蓋屋、T 訓練場、F 佈置。');
+let drag=null,step=0;
+c.style.touchAction='none';
+c.onpointerdown=e=>{e.preventDefault();nm.blur();drag={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag.x,y=e.clientY-drag.y,m=Math.hypot(x,y);keys=m<12?{}:{left:x<-m*.4,right:x>m*.4,up:y<-m*.4,down:y>m*.4}};
+c.onpointerup=c.onpointercancel=()=>{drag=null;keys={}};
+const tune=[392,0,494,587,659,0,587,494,440,0,523,659,587,0,440,0,392,494,587,784,659,0,587,0,523,440,494,0,392,0,0,0];
+setInterval(()=>{const f=tune[step++%tune.length];if(!f||!soundOn||!ac||document.hidden)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+.52)},300);
 requestAnimationFrame(loop);
 </script>
 </body>
