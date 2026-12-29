@@ -24,9 +24,10 @@ button:active{border-bottom-width:1px}
 </head>
 <body>
 <header id="hud"></header>
-<div id="bar" style="display:flex;justify-content:center;gap:8px;padding:4px;background:#1d3448"><label>名字 <input id="nm" maxlength="8" style="font:16px inherit;width:8em"></label><button id="snd">聲音：關</button></div>
+<div id="bar" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px;background:#1d3448"><label>名字 <input id="nm" maxlength="8" style="font:16px inherit;width:8em"></label><button id="snd">聲音：關</button><button id="sv">儲存</button><button id="rs">重置</button><button id="shot">截圖</button></div>
 <main><canvas id="c"></canvas></main>
 <div id="msg"></div>
+<div id="furn" style="display:none;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;background:#1d3448"><button data-f="0">桌子</button><button data-f="1">椅子</button><button data-f="2">盆栽</button><button data-f="3">立燈</button><button data-f="4">地毯</button><button data-f="-1">收起家具</button></div>
 <div id="jutsu"><button></button><button></button><button></button></div>
 <footer>
 <div id="pad">
@@ -41,7 +42,7 @@ button:active{border-bottom-width:1px}
 <script>
 const T=16,W=28,H=22,c=document.getElementById('c'),g=c.getContext('2d');
 const HOUSE={x:8,y:9},YARD={x:13,y:9};
-let S={x:9*T,y:13*T,wood:0,stone:0,house:0,yard:0,lv:1,xp:0,dock:0,catch:0,name:'小D',hp:10,deco:{}};
+let S={x:9*T,y:13*T,wood:0,stone:0,house:0,yard:0,lv:1,xp:0,dock:0,catch:0,furn:[],name:'小D',hp:10,deco:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('isle'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('isle',JSON.stringify(S))}catch(e){}};
 let ac=null,soundOn=false;
@@ -90,6 +91,12 @@ R(w/2-12,h-6,24,10,'#3a2414');
 R(6,6,24,36,'#8a5a2b');R(8,8,20,10,'#fff');R(8,20,20,20,'#5b7fd1');
 if(S.house>1){R(w-40,40,28,18,'#8a5a2b');R(w-30,44,8,6,'#fff2a0')}
 if(S.house>2){R(w-44,4,36,20,'#6b4226');for(let i=0;i<8;i++)R(w-41+i*4,7,3,14,['#d94f4f','#3f9b5f','#e8b04b'][i%3])}
+for(const q of [...S.furn].sort((a,b)=>(b.t==4)-(a.t==4))){const x=q.x|0,y=q.y|0;
+if(q.t==0){R(x-12,y-6,24,10,'#8a5a2b');R(x-10,y+4,3,6,'#6b4226');R(x+7,y+4,3,6,'#6b4226')}
+if(q.t==1){R(x-6,y-10,12,8,'#a8743e');R(x-6,y-2,12,5,'#c98d4f');R(x-5,y+3,2,5,'#6b4226');R(x+3,y+3,2,5,'#6b4226')}
+if(q.t==2){R(x-5,y,10,8,'#b5473a');R(x-7,y-10,14,10,'#3f9b5f')}
+if(q.t==3){R(x-1,y-8,2,16,'#555');R(x-6,y-14,12,7,'#ffd75a')}
+if(q.t==4){R(x-16,y-10,32,20,'#5b7fd1');R(x-12,y-6,24,12,'#bfe6ff')}}
 sprite(inn.x|0,inn.y|0);g.font='bold 7px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(S.name,inn.x,inn.y-15)}
 function act(){
 if(inn){if(inn.x<46&&inn.y<58){S.hp=10;save();return say('在床上睡一覺，體力回滿！')}if(inn.y>RH()-28&&Math.abs(inn.x-RW()/2)<22)return leave();return say('走到床邊按行動休息，走到下方門口就能出去。')}
@@ -159,7 +166,7 @@ const chase=near(f.x,f.y,55),tx=chase?S.x:f.hx,ty=chase?S.y:f.hy,d=Math.hypot(tx
 if(d>2){const nx=f.x+(tx-f.x)/d*25*dt,ny=f.y+(ty-f.y)/d*25*dt;if(!solid(nx,ny)){f.x=nx;f.y=ny}}
 if(near(f.x,f.y,11)&&hurt<=0){S.hp-=2;hurt=1.2;say('被史萊姆撞到了！');
 if(S.hp<=0){S.hp=10;S.x=9*T;S.y=13*T;say('體力耗盡，回到家門口休息。')}save()}}
-ring-=dt;
+ring-=dt;document.getElementById('furn').style.display=inn?'flex':'none';
 if(fish){fish.t-=dt;if(S.x!=fish.x||S.y!=fish.y)fish=null;else if(fish.t<-1){fish=null;say('慢了一點，魚溜走了。')}}
 document.getElementById('train').textContent=S.yard?(S.dock?'碼頭已完成 (T)':'建碼頭 (T)'):'建訓練場 (T)';
 if(shot){shot.x+=shot.dx*130*dt;shot.y+=shot.dy*130*dt;shot.t-=dt;
@@ -191,6 +198,18 @@ c.onpointerup=e=>{if(drag&&!drag.moved){if(fish)act();else tap(e)}drag=null;keys
 c.onpointercancel=()=>{drag=null;keys={}};
 const tune=[330,0,440,0,554,494,440,0,370,0,440,554,659,0,0,0,587,0,554,440,494,0,370,0,415,494,554,494,440,0,0,0],bass=[110,110,147,165];
 setInterval(()=>{const i=step++%tune.length;if(!soundOn||!ac||document.hidden)return;const t=ac.currentTime,play=(f,vol,len)=>{const o=ac.createOscillator(),v=ac.createGain();o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len+.02)};if(tune[i])play(tune[i],.08,.7);if(i%8==0)play(bass[i/8],.09,1.6);else if(i%8==4)play(bass[(i-4)/8]*1.5,.05,.8)},340);
+const $=id=>document.getElementById(id);
+for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{b.blur();if(!inn)return;const t=+b.dataset.f,x=Math.max(16,Math.min(RW()-16,inn.x+dir[0]*20)),y=Math.max(16,Math.min(RH()-16,inn.y+dir[1]*20));
+if(t<0){let i=-1,best=30;S.furn.forEach((q,k)=>{const d=Math.hypot(q.x-x,q.y-y);if(d<best){best=d;i=k}});if(i<0)return say('面向想收起的家具，再靠近一點。');S.furn.splice(i,1);say('家具收起來了。')}
+else{if(S.furn.length>=20)return say('家具最多放 20 件。');S.furn.push({t,x,y});say(b.textContent+'擺好了。')}save()};
+$('sv').onclick=()=>{$('sv').blur();try{localStorage.setItem('isle',JSON.stringify(S));say('進度已儲存在這台裝置。')}catch(e){say('這個瀏覽器不能儲存進度。')}};
+let armed=0;
+$('rs').onclick=()=>{const b=$('rs');b.blur();if(!armed){b.textContent='再按一次重置';armed=setTimeout(()=>{armed=0;b.textContent='重置'},3000);return}
+clearTimeout(armed);armed=0;b.textContent='重置';Object.assign(S,{x:9*T,y:13*T,wood:0,stone:0,house:0,yard:0,dock:0,catch:0,lv:1,xp:0,hp:10,deco:{},furn:[]});inn=null;fish=null;shot=null;keys={};cd.fill(0);nodes.forEach(n=>n.n=3);foes.forEach(f=>{f.hp=4;f.x=f.hx;f.y=f.hy});save();say('已重置，重新開始。')};
+$('shot').onclick=()=>{$('shot').blur();draw();const u=c.toDataURL('image/png'),o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9';
+o.innerHTML='<img alt="遊戲截圖" style="max-width:100%;max-height:70%;-webkit-touch-callout:default"><div>手機長按圖片、電腦按右鍵即可儲存</div><a download="island.png" style="color:#ffd75a">下載圖片</a><button>關閉</button>';
+o.querySelector('img').src=u;o.querySelector('a').href=u;o.querySelector('button').onclick=()=>o.remove();document.body.append(o);
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{if(!d)return;const a=o.querySelector('a'),b=document.createElement('button');b.textContent='下載圖片';b.onclick=()=>c.toBlob(p=>d.save({filename:'island.png',data:p}).catch(()=>say('沒有下載，可以長按或右鍵儲存圖片。')));a.replaceWith(b)})};
 requestAnimationFrame(loop);
 </script>
 </body>
