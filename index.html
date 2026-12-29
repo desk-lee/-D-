@@ -149,7 +149,7 @@ document.getElementById('train').textContent=S.yard?(S.dock?'碼頭已完成 (T)
 if(shot){shot.x+=shot.dx*130*dt;shot.y+=shot.dy*130*dt;shot.t-=dt;
 const f=foes.find(f=>f.hp>0&&Math.hypot(f.x-shot.x,f.y-shot.y)<11);
 if(f){hit(f,power()+2);shot=null}else if(shot.t<0)shot=null}
-jb.forEach((b,i)=>{cd[i]=Math.max(0,cd[i]-dt);const s=S.lv<J[i][1]?`${J[i][0]} Lv${J[i][1]}`:cd[i]?`${J[i][0]} ${Math.ceil(cd[i])}`:J[i][0];if(b.textContent!=s)b.textContent=s});
+jb.forEach((b,i)=>{cd[i]=Math.max(0,cd[i]-dt);const s=S.lv<J[i][1]?`${J[i][0]} Lv${J[i][1]}`:cd[i]?`${J[i][0]} ${Math.ceil(cd[i])}`:J[i][0];if(b.textContent!=s+` (${i+1})`)b.textContent=s+` (${i+1})`});
 document.getElementById('hud').textContent=`${S.name}　Lv ${S.lv}（${S.xp}/${S.lv*10}）　體力 ${S.hp}/10　攻擊 ${power()}　木 ${S.wood}　石 ${S.stone}　魚 ${S.catch||0}`;
 draw();requestAnimationFrame(loop)}
 const map={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
