@@ -71,11 +71,12 @@ function gain(n){S.xp+=n;while(S.xp>=S.lv*10){S.xp-=S.lv*10;S.lv++;S.hp=10;say('
 function pay(w,s){if(S.wood<w||S.stone<s){say(`材料不夠，需要木材 ${w}、石頭 ${s}。`);return false}S.wood-=w;S.stone-=s;return true}
 const J=[['旋葉斬',2,4],['螢火彈',3,3],['疾風步',4,2]],cd=[0,0,0],jb=document.querySelectorAll('#jutsu button');
 let shot=null,ring=0;
-function hit(f,d){f.hp-=d;if(f.hp<=0){f.w=15;say('打倒史萊姆！經驗 +5');gain(5)}else say('命中！');save()}
+function sfx(win){if(!soundOn||!ac)return;(win?[523,659,784,1047]:[900,220]).forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*(win?.09:.05);o.type=win?'square':'sawtooth';o.frequency.setValueAtTime(f,t);if(!win)o.frequency.exponentialRampToValueAtTime(f/3,t+.09);v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+(win?.22:.1));o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+.25)})}
+function hit(f,d){f.hp-=d;sfx(f.hp<=0);if(f.hp<=0){f.w=15;say('打倒史萊姆！經驗 +5');gain(5)}else say('命中！');save()}
 function cast(i){if(busy())return;const[name,lv,wait]=J[i];
 if(S.lv<lv)return say(`${name}要到 ${lv} 級才學得會，先打史萊姆或修行吧。`);
 if(cd[i]>0)return;cd[i]=wait;say(name+'！');
-if(i==0){ring=.4;for(const f of foes)if(f.hp>0&&near(f.x,f.y,42))hit(f,power()+1)}
+if(i==0){ring=.4;for(const f of foes)if(f.hp>0&&near(f.x,f.y,42))hit(f,f.hp)}
 if(i==1)shot={x:S.x,y:S.y,dx:dir[0],dy:dir[1],t:.9};
 if(i==2){for(let k=0;k<14&&!solid(S.x+dir[0]*8,S.y+4+dir[1]*8);k++){S.x+=dir[0]*4;S.y+=dir[1]*4}hurt=.8}}
 jb.forEach((b,i)=>b.onclick=()=>{cast(i);b.blur()});
@@ -142,6 +143,7 @@ else{R(x+1,y+6,14,9,'#8d949c');R(x+4,y+3,8,4,'#aab1b8')}}
 for(const f of foes)if(f.hp>0){R(f.x-7,f.y-3,14,9,'#8e6bd6');R(f.x-4,f.y-6,8,3,'#8e6bd6');R(f.x-4,f.y-1,2,2,'#fff');R(f.x+2,f.y-1,2,2,'#fff')}
 if(hurt<=0||(hurt*10|0)%2)sprite(S.x|0,S.y|0);
 g.font='bold 7px sans-serif';g.textAlign='center';g.lineWidth=2;g.strokeStyle='#1d3448';g.strokeText(S.name,S.x,S.y-15);g.fillStyle='#fff';g.fillText(S.name,S.x,S.y-15);
+if(ring>0){g.strokeStyle='#e4ffb0';g.lineWidth=1;g.beginPath();g.arc(S.x,S.y,42,0,7);g.stroke()}
 if(ring>0)for(let i=0;i<8;i++){const a=i*.785+ring*12,r=40-ring*55;R(S.x+Math.cos(a)*r-2,S.y+Math.sin(a)*r-2,5,4,'#b8f06a')}
 if(shot){R(shot.x-4,shot.y-4,8,8,'#ffd75a');R(shot.x-2,shot.y-2,4,4,'#fff')}
 if(fish){const x=fish.x,y=fish.y+26;R(x-2,y,4,4,'#e0483e');R(x-2,y-3,4,3,'#fff');if(fish.t<=0){R(S.x-1,S.y-34,3,6,'#ffd75a');R(S.x-1,S.y-26,3,2,'#ffd75a')}}
